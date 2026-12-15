@@ -2,35 +2,49 @@
 
 ## 1. Project purpose
 
-HireMind AI is an early-stage FastAPI recruitment platform. The repository currently contains a backend with a basic user model and signup/signin authentication. It does not yet include a frontend or the recruitment and AI features implied by the project name.
+HireMind AI is an early-stage recruitment platform built with a FastAPI backend and a React frontend. The application currently provides user signup, signin, JWT authentication, and a protected profile view. Recruitment and AI features have not yet been implemented.
 
 ## 2. Repository structure
 
 ```text
 C:\Hire-Mind-ai
 |-- .gitignore
-`-- backend
-    |-- requirements.txt
+|-- PROJECT_OVERVIEW.md
+|-- backend
+|   |-- requirements.txt
+|   |-- .env
+|   |-- app
+|   |   |-- main.py
+|   |   |-- api
+|   |   |   |-- auth.py
+|   |   |   `-- dependencies.py
+|   |   |-- core
+|   |   |   |-- config.py
+|   |   |   `-- security.py
+|   |   |-- db
+|   |   |   `-- database.py
+|   |   |-- models
+|   |   |   `-- user.py
+|   |   |-- routes
+|   |   |   `-- auth.py
+|   |   |-- schemas
+|   |   |   |-- token.py
+|   |   |   `-- user.py
+|   |   `-- services
+|   |       `-- auth_service.py
+|   `-- tests
+|       `-- test_main.py
+`-- frontend
+    |-- package.json
+    |-- package-lock.json
     |-- .env
-    |-- app
-    |   |-- main.py
-    |   |-- api
-    |   |   `-- auth.py
-    |   |-- core
-    |   |   |-- config.py
-    |   |   `-- security.py
-    |   |-- db
-    |   |   `-- database.py
-    |   |-- models
-    |   |   `-- user.py
-    |   |-- routes
-    |   |   `-- auth.py
-    |   |-- schemas
-    |   |   `-- user.py
-    |   `-- services
-    |       `-- auth_service.py
-    `-- tests
-        `-- test_main.py
+    |-- index.html
+    |-- eslint.config.js
+    `-- src
+        |-- main.jsx
+        |-- App.jsx
+        |-- App.css
+        `-- index.css
 ```
 
 ## 3. File guide
@@ -42,6 +56,7 @@ C:\Hire-Mind-ai
 - Creates the FastAPI application.
 - Calls SQLAlchemy's `Base.metadata.create_all()` to create database tables.
 - Registers the authentication router.
+- Allows browser requests from the Vite development servers on ports `5173`.
 - Defines `GET /`, which returns:
 
 ```json
@@ -65,6 +80,10 @@ The route module obtains a SQLAlchemy database session and passes request data t
 
 This file is currently empty. Authentication routing is implemented in `backend/app/routes/auth.py`.
 
+**`backend/app/api/dependencies.py`**
+
+Reads the Bearer token from the `Authorization` header and loads the current user from the database for the protected profile endpoint.
+
 ### Request and response schemas
 
 **`backend/app/schemas/user.py`**
@@ -76,6 +95,10 @@ Contains Pydantic models:
 - `UserResponse`: user ID, name, and email. Password is intentionally excluded.
 
 The model uses Pydantic `EmailStr` validation for email addresses.
+
+**`backend/app/schemas/token.py`**
+
+Defines the signin response containing `access_token` and `token_type`.
 
 ### Database model
 
@@ -119,7 +142,17 @@ Signin logic:
 1. Queries for the supplied email.
 2. Verifies the supplied password against the stored hash.
 3. Returns HTTP 401 for an invalid email or password.
-4. Returns the matching user for successful authentication.
+4. Creates a JWT access token containing the user ID.
+5. Returns the token and bearer token type for successful authentication.
+
+The successful signin response contains:
+
+```json
+{
+  "access_token": "<jwt-token>",
+  "token_type": "bearer"
+}
+```
 
 **`backend/app/core/security.py`**
 
@@ -127,6 +160,32 @@ Uses Passlib's Bcrypt context to:
 
 - Hash passwords.
 - Verify plain-text passwords against stored hashes.
+
+It also creates and verifies JWT access tokens using `JWT_SECRET_KEY` and the HS256 algorithm.
+
+### Frontend
+
+**`frontend/src/App.jsx`**
+
+Provides signup and signin forms, API error notices, JWT storage, automatic profile loading, a profile view, and sign-out behavior.
+
+The frontend password field has no minimum-length restriction.
+
+**`frontend/src/App.css`**
+
+Contains the responsive authentication and profile interface styling.
+
+**`frontend/src/index.css`**
+
+Contains global page and font defaults.
+
+**`frontend/.env`**
+
+Defines the API URL:
+
+```text
+VITE_API_URL=http://127.0.0.1:8000
+```
 
 ### Dependencies
 
@@ -141,6 +200,17 @@ The project uses:
 - Passlib and Bcrypt.
 - Python Dotenv.
 - pytest and HTTPX.
+- PyJWT with cryptography support.
+
+### Frontend dependencies
+
+**`frontend/package.json`**
+
+The React frontend uses:
+
+- React and React DOM.
+- Vite 5.
+- ESLint and React hooks lint plugins.
 
 ### Tests
 
@@ -168,19 +238,21 @@ Two dependency deprecation warnings are reported.
 - Duplicate-email validation.
 - Signin endpoint.
 - Invalid-login handling.
+- JWT access-token generation.
+- Protected `/auth/me` profile endpoint.
+- React signup and signin interface.
+- React profile/dashboard view.
+- JWT persistence in browser local storage.
+- CORS support for the local Vite origin.
 - Basic application smoke test.
+- Frontend production build and lint setup.
 
 ## 5. Missing or incomplete work
 
-- JWT or session-based authentication is not implemented.
-- Protected endpoint authorization is not implemented.
-- Signin and service function parameter conventions should be made consistent and tested.
 - No signup or signin service tests exist.
 - No password reset or email verification exists.
 - No refresh/logout or token-revocation flow exists.
-- No user profile or account-management endpoints exist.
 - No job, candidate, resume, interview, scoring, or AI matching modules exist.
-- No frontend application exists.
 - The repository contains an empty `app/api/auth.py` while the active route is in `app/routes/auth.py`.
 - There is no complete test suite covering authentication, database behavior, or deployment.
 
@@ -190,11 +262,27 @@ Two dependency deprecation warnings are reported.
 2. Add focused tests for signup and signin.
 3. Configure a test database so tests do not depend on local application configuration.
 4. Replace or modernize deprecated Pydantic configuration.
-5. Add JWT access tokens or another explicit authentication strategy.
-6. Add protected authorization dependencies.
-7. Establish clear separation between API routing and service logic.
-8. Add candidate, recruiter, job, and interview modules.
-9. Add a frontend application.
+5. Establish clear separation between API routing and service logic.
+6. Add candidate, recruiter, job, and interview modules.
+7. Connect recruitment features to the React interface.
+
+## 8. Running locally
+
+Start the FastAPI backend:
+
+```powershell
+cd C:\Hire-Mind-ai\backend
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Start the React frontend:
+
+```powershell
+cd C:\Hire-Mind-ai\frontend
+npm run dev -- --host 127.0.0.1
+```
+
+Open `http://127.0.0.1:5173`. The backend is available at `http://127.0.0.1:8000`.
 
 ## 7. Git status
 

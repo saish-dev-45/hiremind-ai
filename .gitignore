@@ -1,26 +1,17 @@
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-
-# Virtual environments
-venv/
-.venv/
-env/
-
 # Environment variables
 .env
 .env.*
 
-# Testing
+# Python
+venv/
+__pycache__/
+*.pyc
 .pytest_cache/
-.coverage
-htmlcov/
+
+# Node
+node_modules/
+dist/
 
 # IDE
 .vscode/
 .idea/
-
-# OS
-.DS_Store
-Thumbs.db
